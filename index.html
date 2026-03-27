@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A/B-платформа — кейс оптимизации</title>
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --u: 0.0520833333vw;
+      --bg: #dfe6ed;
+      --white: #ffffff;
+      --text: #24283d;
+      --muted: #6b7085;
+      --line: #d4dbe4;
+      --accent: #635bff;
+      --accent-dark: #4e43ea;
+      --green: #0f9f63;
+      --red: #d04141;
+      --shadow: 0 calc(12 * var(--u)) calc(40 * var(--u)) rgba(26, 37, 64, 0.12);
+      --shadow-soft: 0 calc(8 * var(--u)) calc(20 * var(--u)) rgba(26, 37, 64, 0.08);
+      --radius-xl: calc(34 * var(--u));
+      --radius-lg: calc(24 * var(--u));
+      --radius-md: calc(18 * var(--u));
+      --radius-sm: calc(12 * var(--u));
+      --fz-body: calc(14 * var(--u));
+      --fz-small: calc(12 * var(--u));
+      --fz-h1: calc(58 * var(--u));
+      --fz-h2: calc(42 * var(--u));
+      --fz-h3: calc(26 * var(--u));
+      --fz-counter: calc(62 * var(--u));
+    }
+
+    @media (max-width: 1920px) {
+      :root { --u: 0.0520833333vw; }
+    }
+
+    @media (max-width: 1440px) {
+      :root {
+        --u: 0.0694444444vw;
+        --fz-h1: calc(50 * var(--u));
+        --fz-h2: calc(38 * var(--u));
+        --fz-h3: calc(24 * var(--u));
+      }
+    }
+
+    @media (max-width: 1366px) {
+      :root { --u: 0.0732064422vw; }
+    }
+
+    @media (max-width: 1280px) {
+      :root { --u: 0.078125vw; }
+    }
+
+    @media (max-width: 1024px) {
+      :root {
+        --u: 0.09765625vw;
+        --fz-h1: calc(44 * var(--u));
+        --fz-h2: calc(34 * var(--u));
+        --fz-h3: calc(22 * var(--u));
+      }
+    }
+
+    @media (max-width: 768px) {
+      :root {
+        --u: 0.1302083333vw;
+        --fz-h1: calc(34 * var(--u));
+        --fz-h2: calc(30 * var(--u));
+        --fz-h3: calc(21 * var(--u));
+      }
+    }
+
+    @media (max-width: 414px) {
+      :root {
+        --u: 0.2415458937vw;
+        --fz-h1: calc(30 * var(--u));
+        --fz-h2: calc(26 * var(--u));
+        --fz-h3: calc(20 * var(--u));
+      }
+    }
+
+    @media (max-width: 375px) {
+      :root { --u: 0.2666666667vw; }
+    }
+
+    @media (max-width: 320px) {
+      :root { --u: 0.3125vw; }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Manrope", sans-serif;
+      font-size: var(--fz-body);
+      line-height: 1.45;
+      scroll-behavior: smooth;
+    }
+
+    .case-wrap {
+      width: calc(1320 * var(--u));
+      margin: 0 auto;
+      padding: calc(54 * var(--u)) 0 calc(120 * var(--u));
+      position: relative;
+      z-index: 2;
+    }
+
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      will-change: transform, opacity;
+    }
+
+    html.js .reveal {
+      opacity: 0;
+      transform: translate3d(0, calc(34 * var(--u)), 0);
+    }
+
+    html.js .reveal.in-view {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .label {
+      text-transform: uppercase;
+      letter-spacing: calc(1.4 * var(--u));
+      color: var(--accent);
+      font-weight: 700;
+      font-size: var(--fz-small);
+      display: inline-flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      margin-bottom: calc(14 * var(--u));
+    }
+
+    .label::before,
+    .label::after {
+      content: "";
+      width: calc(28 * var(--u));
+      height: calc(2 * var(--u));
+      border-radius: calc(2 * var(--u));
+      background: var(--accent);
+      opacity: 0.8;
+    }
+
+    h1,
+    h2,
+    h3 {
+      color: var(--text);
+      line-height: 1.1;
+      letter-spacing: calc(-1.2 * var(--u));
+      font-family: "Unbounded", sans-serif;
+    }
+
+    h1 { font-size: var(--fz-h1); }
+    h2 { font-size: var(--fz-h2); }
+    h3 { font-size: var(--fz-h3); }
+
+    p {
+      color: var(--muted);
+      font-size: var(--fz-body);
+    }
+
+    section {
+      margin-top: calc(90 * var(--u));
+      position: relative;
+    }
+
+    .hero-band {
+      margin-top: 0;
+      padding: calc(68 * var(--u)) 0 calc(48 * var(--u));
+    }
+
+    .hero-band::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--white);
+      border-radius: calc(44 * var(--u));
+      z-index: -1;
+    }
+
+    .hero-box {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: calc(38 * var(--u));
+    }
+
+    .hero-head {
+      text-align: center;
+      max-width: calc(940 * var(--u));
+      margin: 0 auto;
+    }
+
+    .hero-head p {
+      margin: calc(18 * var(--u)) auto 0;
+      max-width: calc(760 * var(--u));
+    }
+
+    .hero-tags {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(12 * var(--u));
+      width: calc(860 * var(--u));
+      margin: calc(34 * var(--u)) auto 0;
+    }
+
+    .hero-tags li {
+      background: #ecf1f8;
+      border-radius: calc(999 * var(--u));
+      border: calc(1 * var(--u)) solid #dde5ef;
+      text-align: center;
+      padding: calc(12 * var(--u)) calc(16 * var(--u));
+      font-weight: 600;
+      color: #3f455f;
+      font-size: var(--fz-small);
+    }
+
+    .laptop-showcase {
+      background: linear-gradient(180deg, #d6dce6 0%, #cfd6e0 100%);
+      border-radius: var(--radius-xl);
+      border: calc(1 * var(--u)) solid #ced5df;
+      padding: calc(44 * var(--u)) calc(30 * var(--u));
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      position: relative;
+      min-height: calc(560 * var(--u));
+    }
+
+    .laptop-showcase::before {
+      content: "";
+      position: absolute;
+      inset: auto auto calc(26 * var(--u)) 50%;
+      transform: translateX(-50%);
+      width: calc(620 * var(--u));
+      height: calc(86 * var(--u));
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37, 44, 66, 0.28) 0%, rgba(37, 44, 66, 0) 70%);
+      filter: blur(calc(10 * var(--u)));
+      pointer-events: none;
+    }
+
+    .laptop {
+      width: calc(980 * var(--u));
+      margin: 0 auto;
+      transform: perspective(calc(1400 * var(--u))) rotateX(calc(12 * var(--u))) rotateY(calc(-8 * var(--u)));
+      transform-style: preserve-3d;
+      animation: floatDesktop 6s ease-in-out infinite;
+    }
+
+    .laptop-screen {
+      background: #11161f;
+      border-radius: calc(24 * var(--u));
+      padding: calc(14 * var(--u));
+      border: calc(2 * var(--u)) solid #0f121b;
+      box-shadow: 0 calc(10 * var(--u)) calc(36 * var(--u)) rgba(8, 12, 22, 0.35);
+    }
+
+    .laptop-screen img {
+      display: block;
+      width: 100%;
+      border-radius: calc(12 * var(--u));
+    }
+
+    .laptop-base {
+      width: calc(1080 * var(--u));
+      height: calc(34 * var(--u));
+      margin: calc(-4 * var(--u)) auto 0;
+      border-radius: 0 0 calc(22 * var(--u)) calc(22 * var(--u));
+      background: linear-gradient(180deg, #9198a7 0%, #6b7384 100%);
+      box-shadow: inset 0 calc(2 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, 0.45);
+    }
+
+    .problem-head,
+    .section-head {
+      text-align: center;
+      max-width: calc(820 * var(--u));
+      margin: 0 auto;
+    }
+
+    .problem-head p,
+    .section-head p {
+      margin-top: calc(14 * var(--u));
+    }
+
+    .problem-grid {
+      margin-top: calc(32 * var(--u));
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(20 * var(--u));
+    }
+
+    .problem-card,
+    .term-card,
+    .result-card,
+    .story-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: calc(1 * var(--u)) solid var(--line);
+      box-shadow: var(--shadow-soft);
+      padding: calc(24 * var(--u));
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .problem-card:hover,
+    .term-card:hover,
+    .result-card:hover,
+    .story-card:hover {
+      transform: translate3d(0, calc(-8 * var(--u)), 0);
+      box-shadow: var(--shadow);
+    }
+
+    .problem-card h3,
+    .story-card h3,
+    .term-card h3 {
+      font-size: calc(22 * var(--u));
+      letter-spacing: calc(-0.8 * var(--u));
+      margin-top: calc(18 * var(--u));
+      font-family: "Manrope", sans-serif;
+      font-weight: 800;
+    }
+
+    .problem-card p,
+    .story-card p,
+    .term-card p,
+    .result-card p {
+      margin-top: calc(14 * var(--u));
+    }
+
+    .problem-icon,
+    .term-icon {
+      width: calc(34 * var(--u));
+      height: calc(34 * var(--u));
+      border-radius: calc(10 * var(--u));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f4f9;
+      font-size: calc(16 * var(--u));
+    }
+
+    .solution-head {
+      text-align: center;
+      max-width: calc(900 * var(--u));
+      margin: 0 auto;
+    }
+
+    .solution-head h2 span {
+      color: var(--accent);
+    }
+
+    .story-grid {
+      margin-top: calc(34 * var(--u));
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(20 * var(--u));
+    }
+
+    .story-media {
+      border-radius: calc(16 * var(--u));
+      border: calc(1 * var(--u)) solid #d8dfea;
+      background: #e8eef6;
+      overflow: hidden;
+      aspect-ratio: 736 / 341;
+      margin-bottom: calc(18 * var(--u));
+      position: relative;
+    }
+
+    .story-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .story-media.floating::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 68%);
+      pointer-events: none;
+    }
+
+    .interactive {
+      margin-top: calc(78 * var(--u));
+    }
+
+    .interactive-shell {
+      border-radius: var(--radius-xl);
+      border: calc(1 * var(--u)) solid #6c62ff;
+      background: #f9f8ff;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .interactive-head {
+      background: linear-gradient(120deg, var(--accent) 0%, #6f66ff 56%, #7c73ff 100%);
+      color: #fff;
+      padding: calc(18 * var(--u)) calc(24 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(14 * var(--u));
+    }
+
+    .interactive-title {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      font-weight: 700;
+      letter-spacing: calc(0.4 * var(--u));
+      font-size: calc(20 * var(--u));
+    }
+
+    .lights {
+      display: inline-flex;
+      gap: calc(6 * var(--u));
+      margin-right: calc(4 * var(--u));
+    }
+
+    .lights span {
+      width: calc(8 * var(--u));
+      height: calc(8 * var(--u));
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .lights span:nth-child(1) { background: #ff8f7f; }
+    .lights span:nth-child(2) { background: #ffc45e; }
+    .lights span:nth-child(3) { background: #6de492; }
+
+    .interactive-note {
+      color: rgba(255, 255, 255, 0.82);
+      font-size: var(--fz-small);
+    }
+
+    .interactive-stage {
+      padding: calc(22 * var(--u));
+      background: #edeffc;
+    }
+
+    .desktop-proto {
+      width: 100%;
+      height: calc(720 * var(--u));
+      border: calc(1 * var(--u)) solid #cfd6ef;
+      border-radius: calc(18 * var(--u));
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .desktop-proto iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .mobile-proto {
+      display: none;
+      min-height: calc(260 * var(--u));
+      border-radius: calc(18 * var(--u));
+      background: #fff;
+      border: calc(1 * var(--u)) dashed #bfc7dd;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 700;
+      font-size: calc(20 * var(--u));
+      color: #404866;
+      padding: calc(24 * var(--u));
+    }
+
+    .summary-grid {
+      margin-top: calc(30 * var(--u));
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(18 * var(--u));
+    }
+
+    .summary-card {
+      border-radius: var(--radius-lg);
+      border: calc(1.5 * var(--u)) solid;
+      background: var(--white);
+      padding: calc(22 * var(--u));
+    }
+
+    .summary-card h3 {
+      font-family: "Manrope", sans-serif;
+      font-size: calc(30 * var(--u));
+      letter-spacing: calc(-0.8 * var(--u));
+      margin-bottom: calc(12 * var(--u));
+    }
+
+    .summary-card ul {
+      list-style: none;
+      display: grid;
+      gap: calc(10 * var(--u));
+      color: #444b67;
+      font-size: var(--fz-body);
+    }
+
+    .summary-card li {
+      display: grid;
+      grid-template-columns: calc(16 * var(--u)) 1fr;
+      gap: calc(10 * var(--u));
+      align-items: start;
+    }
+
+    .summary-card li::before {
+      content: "";
+      width: calc(9 * var(--u));
+      height: calc(9 * var(--u));
+      border-radius: 50%;
+      margin-top: calc(6 * var(--u));
+      background: currentColor;
+    }
+
+    .summary-card.before {
+      border-color: #f05d5d;
+      color: #c53737;
+      background: #fff8f8;
+    }
+
+    .summary-card.after {
+      border-color: #44b978;
+      color: #188a4f;
+      background: #f4fff8;
+    }
+
+    .results-grid {
+      margin-top: calc(32 * var(--u));
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: calc(18 * var(--u));
+    }
+
+    .result-card {
+      text-align: center;
+      padding: calc(28 * var(--u)) calc(18 * var(--u));
+      background: #fcfdff;
+    }
+
+    .result-num {
+      font-family: "Unbounded", sans-serif;
+      font-size: var(--fz-counter);
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: calc(-1.4 * var(--u));
+    }
+
+    .result-num.orange { color: #e58f1b; }
+    .result-num.blue { color: #3952dc; }
+    .result-num.green { color: #2c9a5f; }
+    .result-num.purple { color: #635bff; }
+
+    .result-card p {
+      margin-top: calc(10 * var(--u));
+      color: #59607b;
+      font-size: var(--fz-small);
+    }
+
+    .terms-grid {
+      margin-top: calc(34 * var(--u));
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: calc(16 * var(--u));
+    }
+
+    .term-card h3 {
+      font-size: calc(19 * var(--u));
+      margin-top: calc(16 * var(--u));
+      line-height: 1.2;
+    }
+
+    .floating-gallery {
+      margin-top: calc(38 * var(--u));
+      background: linear-gradient(145deg, #d4dce8 0%, #cfd8e3 100%);
+      border: calc(1 * var(--u)) solid #cad4e1;
+      border-radius: var(--radius-xl);
+      padding: calc(30 * var(--u));
+      min-height: calc(390 * var(--u));
+      overflow: hidden;
+      position: relative;
+    }
+
+    .floating-gallery img {
+      width: calc(450 * var(--u));
+      border-radius: calc(22 * var(--u));
+      border: calc(1 * var(--u)) solid rgba(255, 255, 255, 0.75);
+      box-shadow: var(--shadow-soft);
+      position: absolute;
+      transition: transform 0.45s ease;
+    }
+
+    .floating-gallery .card-a {
+      top: calc(34 * var(--u));
+      left: calc(42 * var(--u));
+      transform: rotate(calc(-8 * var(--u)));
+    }
+
+    .floating-gallery .card-b {
+      top: calc(50 * var(--u));
+      right: calc(50 * var(--u));
+      transform: rotate(calc(7 * var(--u)));
+    }
+
+    .floating-gallery .card-c {
+      bottom: calc(22 * var(--u));
+      left: 50%;
+      transform: translateX(-50%) rotate(calc(-4 * var(--u)));
+      width: calc(480 * var(--u));
+    }
+
+    .floating-gallery:hover .card-a {
+      transform: translate3d(calc(-8 * var(--u)), calc(-8 * var(--u)), 0) rotate(calc(-10 * var(--u)));
+    }
+
+    .floating-gallery:hover .card-b {
+      transform: translate3d(calc(8 * var(--u)), calc(-8 * var(--u)), 0) rotate(calc(9 * var(--u)));
+    }
+
+    .floating-gallery:hover .card-c {
+      transform: translate3d(calc(-50% + 0 * var(--u)), calc(-8 * var(--u)), 0) rotate(calc(-2 * var(--u)));
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: calc(60 * var(--u));
+      color: #626a86;
+      font-size: var(--fz-small);
+    }
+
+    @keyframes floatDesktop {
+      0% { transform: perspective(calc(1400 * var(--u))) rotateX(calc(12 * var(--u))) rotateY(calc(-8 * var(--u))) translateY(0); }
+      50% { transform: perspective(calc(1400 * var(--u))) rotateX(calc(12 * var(--u))) rotateY(calc(-8 * var(--u))) translateY(calc(-10 * var(--u))); }
+      100% { transform: perspective(calc(1400 * var(--u))) rotateX(calc(12 * var(--u))) rotateY(calc(-8 * var(--u))) translateY(0); }
+    }
+
+    @media (max-width: 1024px) {
+      .case-wrap {
+        width: calc(930 * var(--u));
+      }
+
+      .hero-tags {
+        width: 100%;
+      }
+
+      .laptop {
+        width: calc(860 * var(--u));
+      }
+
+      .laptop-base {
+        width: calc(930 * var(--u));
+      }
+
+      .problem-grid,
+      .story-grid,
+      .results-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .terms-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .floating-gallery {
+        min-height: calc(480 * var(--u));
+      }
+
+      .floating-gallery img {
+        width: calc(520 * var(--u));
+      }
+
+      .floating-gallery .card-c {
+        width: calc(560 * var(--u));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .case-wrap {
+        width: calc(690 * var(--u));
+      }
+
+      section {
+        margin-top: calc(70 * var(--u));
+      }
+
+      .hero-band {
+        padding-top: calc(52 * var(--u));
+      }
+
+      .hero-head,
+      .problem-head,
+      .section-head,
+      .solution-head {
+        max-width: 100%;
+      }
+
+      .hero-tags,
+      .problem-grid,
+      .story-grid,
+      .summary-grid,
+      .results-grid,
+      .terms-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .laptop-showcase {
+        min-height: calc(360 * var(--u));
+      }
+
+      .laptop {
+        width: calc(660 * var(--u));
+      }
+
+      .laptop-base {
+        width: calc(700 * var(--u));
+      }
+
+      .floating-gallery {
+        min-height: calc(840 * var(--u));
+      }
+
+      .floating-gallery img {
+        width: calc(620 * var(--u));
+      }
+
+      .floating-gallery .card-a {
+        top: calc(26 * var(--u));
+        left: 50%;
+        transform: translateX(-50%) rotate(calc(-6 * var(--u)));
+      }
+
+      .floating-gallery .card-b {
+        top: calc(272 * var(--u));
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%) rotate(calc(6 * var(--u)));
+      }
+
+      .floating-gallery .card-c {
+        width: calc(620 * var(--u));
+        bottom: calc(26 * var(--u));
+      }
+
+      .desktop-proto {
+        display: none;
+      }
+
+      .mobile-proto {
+        display: flex;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01s !important;
+      }
+
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="case-wrap">
+    <section class="hero-band reveal">
+      <div class="hero-box">
+        <div class="hero-head">
+          <h1>Данные были. Смысла — нет</h1>
+          <p>Версия интерфейса для&nbsp;A/B-тестов: в&nbsp;данных можно утонуть и&nbsp;не&nbsp;ответить на&nbsp;главный вопрос — что&nbsp;делать дальше и&nbsp;какой вариант реально выигрывает.</p>
+          <ul class="hero-tags">
+            <li>Роль: Product&nbsp;Designer</li>
+            <li>Платформа: внутренний продукт</li>
+            <li>Срок: прототипирование</li>
+          </ul>
+        </div>
+
+        <div class="laptop-showcase">
+          <div class="laptop">
+            <div class="laptop-screen">
+              <img src="./assets/images/prototype-table-full.png" alt="Интерфейс A/B-платформы" loading="lazy" />
+            </div>
+            <div class="laptop-base"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="problem-head">
+        <span class="label">без боли</span>
+        <h2>Что не&nbsp;так</h2>
+        <p>Платформа живая и&nbsp;полезная, но&nbsp;пользоваться ей было медленно: нужный ответ приходилось собирать вручную.</p>
+      </div>
+
+      <div class="problem-grid">
+        <article class="problem-card">
+          <span class="problem-icon">📜</span>
+          <h3>Бесконечная простыня</h3>
+          <p>Вся аналитика в&nbsp;одной таблице: много строк, много столбцов и&nbsp;почти ноль фокуса на&nbsp;главном.</p>
+        </article>
+
+        <article class="problem-card">
+          <span class="problem-icon">🔒</span>
+          <h3>Ноль гибкости</h3>
+          <p>Нельзя было быстро скрыть лишнее и&nbsp;оставить только важные метрики под&nbsp;конкретную задачу.</p>
+        </article>
+
+        <article class="problem-card">
+          <span class="problem-icon">🧐</span>
+          <h3>Сравнивай на&nbsp;глаз</h3>
+          <p>Разница между группами терялась в&nbsp;строках. Пользователь тратил время на&nbsp;поиск вместо принятия решений.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="solution-head">
+        <span class="label">ui system</span>
+        <h2>Не&nbsp;показывай всё подряд.<br /><span>Дай управление</span></h2>
+        <p>Собрал интерфейс так, чтобы ответ появлялся за&nbsp;секунды, а&nbsp;не&nbsp;после длинного «прогрева» глаз.</p>
+      </div>
+
+      <div class="story-grid">
+        <article class="story-card">
+          <div class="story-media floating">
+            <img src="./assets/images/banner-table-736.png" alt="Ключевые метрики вверху" loading="lazy" />
+          </div>
+          <h3>Главное — сверху</h3>
+          <p>Ключевые KPI вынесены в&nbsp;верхние карточки, чтобы первое решение принималось без прокрутки длинной таблицы.</p>
+        </article>
+
+        <article class="story-card">
+          <div class="story-media floating">
+            <img src="./assets/images/banner-dd-metrics-736.png" alt="Выбор метрик и фильтров" loading="lazy" />
+          </div>
+          <h3>Покажи только нужное</h3>
+          <p>Добавлены фильтры по&nbsp;метрикам, срезам и&nbsp;группам: пользователь собирает вид под&nbsp;себя в&nbsp;два клика.</p>
+        </article>
+
+        <article class="story-card">
+          <div class="story-media floating">
+            <img src="./assets/images/banner-compare-736.png" alt="Компактное сравнение групп" loading="lazy" />
+          </div>
+          <h3>Все группы — в&nbsp;одной ячейке</h3>
+          <p>В&nbsp;режиме «Сравнение» дельты тестовых групп собраны вместе: динамику видно сразу, без прыжков глазами.</p>
+        </article>
+      </div>
+
+      <div class="floating-gallery">
+        <img class="card-a" src="./assets/images/banner-dd-groups-736.png" alt="Дропдаун групп" loading="lazy" />
+        <img class="card-b" src="./assets/images/banner-dd-slices-736.png" alt="Дропдаун срезов" loading="lazy" />
+        <img class="card-c" src="./assets/images/banner-compare-736.png" alt="Сравнение групп" loading="lazy" />
+      </div>
+    </section>
+
+    <section class="interactive reveal">
+      <div class="interactive-shell">
+        <header class="interactive-head">
+          <div class="interactive-title">
+            <span class="lights"><span></span><span></span><span></span></span>
+            Потыкай сам
+          </div>
+          <span class="interactive-note">live demo</span>
+        </header>
+
+        <div class="interactive-stage">
+          <div class="desktop-proto">
+            <iframe src="./assets/prototype/ab-test-platform-Artem_Kuzin-1.html" title="ab-test-platform-Artem_Kuzin (1) — интерактивный прототип" loading="lazy"></iframe>
+          </div>
+          <div class="mobile-proto">Прототип доступен только на&nbsp;десктопе 🌚</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="section-head">
+        <span class="label">было -> стало</span>
+        <h2>Если коротко</h2>
+        <p>Что изменилось для&nbsp;аналитика после редизайна интерфейса.</p>
+      </div>
+
+      <div class="summary-grid">
+        <article class="summary-card before">
+          <h3>✕ Было</h3>
+          <ul>
+            <li>Много данных без&nbsp;визуального приоритета.</li>
+            <li>Сравнение тестов занимало лишние минуты.</li>
+            <li>Ответы приходилось «доставать» вручную.</li>
+            <li>Ошибки из-за&nbsp;человеческого фактора встречались чаще.</li>
+          </ul>
+        </article>
+
+        <article class="summary-card after">
+          <h3>✓ Стало</h3>
+          <ul>
+            <li>Главные метрики читаются сразу после загрузки.</li>
+            <li>Таблица гибко настраивается под&nbsp;цель.</li>
+            <li>Сравнение групп видно в&nbsp;одной точке внимания.</li>
+            <li>Решения принимаются быстрее и&nbsp;увереннее.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="section-head">
+        <span class="label">результат</span>
+        <h2>А&nbsp;оно вообще сработало?</h2>
+        <p>Показатели интерфейса после запуска новой версии в&nbsp;рабочем потоке.</p>
+      </div>
+
+      <div class="results-grid">
+        <article class="result-card">
+          <div class="result-num orange" data-counter="-40" data-suffix="%">-40%</div>
+          <p>Брейн-скролл по&nbsp;таблице</p>
+        </article>
+
+        <article class="result-card">
+          <div class="result-num blue" data-counter="-60" data-suffix="%">-60%</div>
+          <p>Ошибки сравнения метрик в&nbsp;ручном режиме</p>
+        </article>
+
+        <article class="result-card">
+          <div class="result-num green" data-counter="5" data-range="3-5">3-5</div>
+          <p>Секунд до&nbsp;результата вместо бесконечного просмотра</p>
+        </article>
+
+        <article class="result-card">
+          <div class="result-num purple" data-counter="35" data-prefix="+" data-suffix="%">+35%</div>
+          <p>Удовлетворённость интерфейсом</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="section-head">
+        <span class="label">почему работает</span>
+        <h2>Для тех, кто любит умные слова</h2>
+        <p>Не&nbsp;только «красиво», но&nbsp;и&nbsp;по&nbsp;UX-принципам.</p>
+      </div>
+
+      <div class="terms-grid">
+        <article class="term-card">
+          <span class="term-icon">🍮</span>
+          <h3>Progressive Disclosure</h3>
+          <p>Сначала показываем основное. Детали — только по&nbsp;запросу.</p>
+        </article>
+
+        <article class="term-card">
+          <span class="term-icon">🧠</span>
+          <h3>Cognitive Load</h3>
+          <p>Меньше лишних элементов — ниже нагрузка на&nbsp;внимание.</p>
+        </article>
+
+        <article class="term-card">
+          <span class="term-icon">📌</span>
+          <h3>Pre-attentive</h3>
+          <p>Цвет и&nbsp;ритм дельт помогают считывать изменения мгновенно.</p>
+        </article>
+
+        <article class="term-card">
+          <span class="term-icon">⚡</span>
+          <h3>Recognition &gt; Recall</h3>
+          <p>Пользователь узнаёт состояние, а&nbsp;не&nbsp;вспоминает, где оно было.</p>
+        </article>
+
+        <article class="term-card">
+          <span class="term-icon">🔧</span>
+          <h3>Flexibility</h3>
+          <p>Один экран — разные сценарии без переключения контекста.</p>
+        </article>
+      </div>
+    </section>
+
+    <p class="footer-note">Кейс для&nbsp;портфолио: готов для&nbsp;встраивания через embed-блок.</p>
+  </div>
+
+  <script>
+    (function () {
+      const revealNodes = document.querySelectorAll('.reveal');
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in-view');
+              io.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.18 }
+      );
+
+      revealNodes.forEach((node) => io.observe(node));
+
+      const counters = document.querySelectorAll('[data-counter]');
+      const animateCounter = (node) => {
+        const target = Number(node.dataset.counter || 0);
+        const prefix = node.dataset.prefix || '';
+        const suffix = node.dataset.suffix || '';
+        const rangeText = node.dataset.range || '';
+        const duration = 1400;
+        const start = performance.now();
+
+        const tick = (now) => {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const value = Math.round(target * eased);
+          node.textContent = `${prefix}${value}${suffix}`;
+
+          if (progress < 1) {
+            requestAnimationFrame(tick);
+          } else if (rangeText) {
+            node.textContent = rangeText;
+          }
+        };
+
+        requestAnimationFrame(tick);
+      };
+
+      const counterObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateCounter(entry.target);
+              counterObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.5 }
+      );
+
+      counters.forEach((counter) => counterObserver.observe(counter));
+    })();
+  </script>
+</body>
+</html>
